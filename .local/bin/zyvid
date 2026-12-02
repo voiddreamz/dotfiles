@@ -1,0 +1,63 @@
+#!/usr/bin/env nu
+
+let base_dir = "/home/voiddreamz/vid/zy"
+
+let dirs = (ls $base_dir | where type == dir | get name | path basename)
+
+if ($dirs | is-empty) {
+    exit 1
+}
+
+let dir_result = (
+    $dirs
+    | str join "\n"
+    | ^wmenu-color -p "选择文件夹: " -i -l 5
+    | complete
+)
+
+let selected_dir = ($dir_result.stdout | str trim)
+if ($selected_dir | is-empty) { exit 0 }
+
+let target_dir = ($base_dir | path join $selected_dir)
+
+let files = (ls $target_dir | where type == file | get name | path basename)
+
+if ($files | is-empty) {
+    print "选中的文件夹下没有文件"
+    exit 1
+}
+
+let file_result = (
+    $files
+    | str join "\n"
+    | ^wmenu-color -p "video" -i -l 5
+    | complete
+)
+
+if $file_result.exit_code != 0 {
+    print "已取消选择"
+    exit 0
+}
+
+let selected_file = ($file_result.stdout | str trim)
+if ($selected_file | is-empty) { exit 0 }
+
+# 6. 组合最终路径
+let target_file = ($target_dir | path join $selected_file)
+
+# 7. 整个文件夹的视频作为一个播放列表，当前选中的排在最前
+let videos = (
+    ls $target_dir
+    | where type == file
+    | where name =~ '(?i)\.(mp4|mkv|webm|mov|m4v|avi|flv|ts|wmv|mpg|mpeg)$'
+    | sort-by name
+    | get name
+)
+
+let playlist = (
+    $videos
+    | where $it != $target_file
+    | prepend $target_file
+)
+
+^mpv ...$playlist

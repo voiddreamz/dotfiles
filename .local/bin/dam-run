@@ -1,0 +1,19 @@
+#!/usr/bin/sh
+# @author nate zhou
+# @since 2025,2026
+# dam-run: start status bar for river-classic
+# @depends: dam damblocks
+
+bar_start() {
+    ${HOME}/.local/bin/damblocks | dam &
+}
+
+bar_restart() {
+    pkill -x dam
+    pkill -f damblocks
+    bar_start
+}
+
+! pgrep 'dam' > /dev/null 2>&1 \
+    || ! pgrep -f 'damblocks' > /dev/null 2>&1 \
+    && bar_restart

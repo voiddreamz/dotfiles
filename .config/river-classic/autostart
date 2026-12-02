@@ -1,0 +1,56 @@
+#!/usr/bin/sh
+spawn="riverctl spawn"
+
+# always
+# Xwayland-Satellite: river-classic is compiled without -Dxwayland, so this
+# external server is what provides an X display for X11 clients (Steam, Wine).
+# pgrep -f, not -x: comm names are truncated to 15 chars ("xwayland-satell").
+pgrep -f "xwayland-satellite :0" > /dev/null || $spawn "xwayland-satellite :0"
+# Allow root-launched X11 GUI apps (GParted via pkexec) to connect to Xwayland.
+# Xwayland only authorizes the logged-in user by default; root needs an explicit ACE.
+#( for i in $(seq 1 40); do
+#    DISPLAY=:0 "${HOME}/.local/bin/xhost-add-root" > /dev/null 2>&1 && break
+#    sleep 0.25
+# done ) &
+$spawn "${HOME}/.local/bin/dam-run" &
+#$spawn "wlr-randr --output eDP-1 --mode 2160x1440@60.000999Hz --scale 1.5" &
+pgrep -x pipewire > /dev/null || $spawn "pipewire &"
+pgrep -x pipewire-pulse > /dev/null || $spawn "pipewire-pulse &"
+pgrep -x wireplumber > /dev/null || $spawn "wireplumber &"
+# $spawn "otd-daemon" &
+
+pkill -x kanshi 2> /dev/null
+# pkill -x swaybg 2> /dev/null
+
+sleep 0.3
+$spawn "kanshi" &
+
+# $spawn "swaybg -i ${HOME}/.local/share/w2.png -m fill" &
+#$spawn "swaybg -c 000000" &
+
+# restart decided by scripts
+$spawn "${HOME}/.local/bin/foots" &
+
+
+
+# start if not running
+pgrep 'swayidle' || $spawn "swayidle" &
+
+# pgrep "gammastep" || $spawn "gammastep -O 5000" &
+
+pgrep -f 'wl-paste --watch cliphist store' || $spawn "wl-paste --watch cliphist store" &
+
+pgrep 'dunst' || $spawn "dunst" &
+
+if command -v wob > /dev/null 2>&1 && ! pgrep -x wob > /dev/null 2>&1; then
+    $spawn "${HOME}/.local/bin/wobd" &
+fi
+
+(
+    pkill -x fcitx5 2> /dev/null
+    while pgrep -x fcitx5 > /dev/null; do sleep 0.1; done
+    $spawn "fcitx5 -d"
+) & # conflicts with wtype
+# $spawn "sudo rmmod wacom"
+# $spawn "gnome-keyring-daemon --start --components=secrets"
+pgrep -x wayscriber > /dev/null || $spawn "wayscriber --daemon --no-tray"

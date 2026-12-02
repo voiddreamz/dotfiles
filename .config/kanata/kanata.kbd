@@ -1,0 +1,26 @@
+;; kanata.kbd — 仅内置笔记本键盘：只修坏键，不做任何 Alt/Win 互换
+;;
+;; 抓取设备：
+;;   内置 PS/2 键盘（by-path，稳定）：
+;;   /dev/input/by-path/platform-i8042-serio-0-event-kbd
+;;
+;; 映射：
+;;   内置键盘：Caps -> s, Tab -> q, ` -> Tab   （坏键补偿）
+;;   其他所有键（包括 Alt / Win）保持原样，不做任何交换。
+;;   Esc 保持 Esc。
+;;
+;; 外接键盘保持原样：不抓取、不修改。
+
+(defcfg
+  linux-dev /dev/input/by-path/platform-i8042-serio-0-event-kbd
+  process-unmapped-keys yes
+  linux-continue-if-no-devs-found yes
+)
+
+(defsrc
+lalt lmeta rmeta ralt caps tab grv
+)
+
+(deflayer base
+lmeta lalt ralt rmeta s    q   tab
+)

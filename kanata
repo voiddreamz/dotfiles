@@ -1,0 +1,4 @@
+#!/bin/sh
+exec 2>&1
+/usr/bin/modprobe uinput
+exec /usr/bin/chpst -u voiddreamz:voiddreamz:input /usr/bin/kanata --cfg /home/voiddreamz/.config/kanata/kanata.kbd --no-wait

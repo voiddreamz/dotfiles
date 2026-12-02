@@ -1,0 +1,7 @@
+#!/bin/sh
+# 确保 :0 在，然后启动 Steam
+if ! pgrep -f "xwayland-satellite :0" > /dev/null; then
+    setsid xwayland-satellite :0 > /dev/null 2>&1 < /dev/null &
+    while [ ! -S /tmp/.X11-unix/X0 ]; do sleep 0.1; done
+fi
+exec env DISPLAY=:0 steam "$@"

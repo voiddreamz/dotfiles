@@ -1,0 +1,53 @@
+{
+  "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
+  "preset": "deepseek",
+  "presets": {
+    "deepseek": {
+      "orchestrator": {
+        "model": "deepseek/deepseek-flash",
+        "skills": ["*"],
+        "mcps": ["*", "!context7"]
+      },
+      "oracle": {
+        "model": "deepseek/deepseek-flash",
+        "skills": ["simplify"],
+        "mcps": []
+      },
+      "librarian": {
+        "model": "deepseek/deepseek-flash",
+        "skills": [],
+        "mcps": ["context7", "gh_grep"]
+      },
+      "explorer": {
+        "model": "deepseek/deepseek-flash",
+        "skills": [],
+        "mcps": []
+      },
+      "designer": {
+        "model": "deepseek/deepseek-flash",
+        "skills": [],
+        "mcps": []
+      },
+      "fixer": {
+        "model": "deepseek/deepseek-flash",
+        "skills": [],
+        "mcps": []
+      },
+      "council": {
+        "model": "deepseek/deepseek-flash",
+        "skills": [],
+        "mcps": []
+      }
+    }
+  },
+  "council": {
+    "presets": {
+      "deepseek": {
+        "alpha": { "model": "deepseek/deepseek-flash" },
+        "beta": { "model": "deepseek/deepseek-flash" },
+        "gamma": { "model": "deepseek/deepseek-flash" }
+      }
+    },
+    "default_preset": "deepseek"
+  }
+}

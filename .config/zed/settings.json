@@ -1,0 +1,104 @@
+// Zed settings
+//
+// For information on how to configure Zed, see the Zed
+// documentation: https://zed.dev/docs/configuring-zed
+//
+// To see all of Zed's default settings without changing your
+// custom settings, run `zed: open default settings` from the
+// command palette (cmd-shift-p / ctrl-shift-p)
+{
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+    "anthropic_retention": false
+  },
+  "session": {
+    "trust_all_worktrees": true
+  },
+  "vim_mode": true,
+  "global_lsp_settings": {
+    "semantic_token_rules": [
+      {
+        "token_type": "variable.local",
+        "token_modifiers": [],
+        "style": [],
+        "foreground_color": "#49ace9ff",
+        "background_color": null,
+        "underline": null,
+        "strikethrough": null,
+        "font_weight": "bold",
+        "font_style": "normal"
+      }
+    ]
+  },
+  "mouse_wheel_zoom": true,
+  "minimap": {
+    "show": "always"
+  },
+  "autosave": {
+    "after_delay": {
+      "milliseconds": 1000
+    }
+  },
+  "buffer_font_fallbacks": [
+    "JetBrains Mono",
+    "等距更纱黑体 SC",
+    "更紗等幅ゴシック",
+    "BC-TsukuBRdGothic Std",
+    "monospace"
+  ],
+  "file_types": {
+    "c": [
+      "*.c"
+    ],
+    "asm-x86-nasm": [
+      "*.{asm,inc,s,nasm,yasm,-----------------------------------------}"
+    ]
+  },
+  "auto_indent_on_paste": true,
+  "use_on_type_format": true,
+  "ensure_final_newline_on_save": true,
+  "format_on_save": "on",
+  "soft_wrap": "editor_width",
+  "edit_predictions": {
+    "provider": "zed"
+  },
+  "agent": {
+    "terminal_init_command": "",
+    "threads_sidebar": {
+      "position": "right"
+    },
+    "favorite_models": [],
+    "model_parameters": []
+  },
+  "markdown_preview": {
+    "font_family": "LXGW WenKai"
+  },
+  "agent_ui_font_family": "Maple Mono NF CN",
+  "buffer_font_family": "Maple Mono NF CN",
+  "terminal": {
+    "font_fallbacks": [
+      "Maple Mono NF CN",
+      "JetBrains Mono",
+      "等距更纱黑体 SC",
+      "更紗等幅ゴシック",
+      "BC-TsukuBRdGothic Std",
+      "monospace"
+    ],
+    "env": {},
+    "font_family": "Hack"
+  },
+  "icon_theme": {
+    "mode": "dark",
+    "light": "Zed (Default)",
+    "dark": "JetBrains New UI Icons (Dark)"
+  },
+  "base_keymap": "VSCode",
+  "ui_font_size": 16,
+  "buffer_font_size": 16.0,
+  "theme": {
+    "mode": "dark",
+    "light": "Gruvbox Light",
+    "dark": "Gruvbox Dark",
+  },
+}

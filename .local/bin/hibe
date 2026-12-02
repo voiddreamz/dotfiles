@@ -1,0 +1,12 @@
+#!/usr/bin/sh
+
+if [ "$XDG_SESSION_TYPE" = "wayland" ]; then
+    menu="${HOME}/.local/bin/wmenu-color"
+elif [ -n "$XAUTHORITY" ]; then
+    menu="dmenu"
+fi
+
+user_choice="$(printf "no\nyes" | $menu -p "System Hibernation?")"
+
+[ "$user_choice" = "yes" ] && sudo ZZZ|| exit 0
+

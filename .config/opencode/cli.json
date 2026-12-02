@@ -1,0 +1,13 @@
+{
+  "$schema": "https://opencode.ai/v2/cli.json",
+  "plugins": [
+    "oh-my-opencode-slim"
+  ],
+  "session": {
+    "permissions": "autoaccept",
+    "thinking": "hide",
+    "sidebar": "auto",
+    "scrollbar": true,
+    "submit_scroll": "bottom"
+  }
+}

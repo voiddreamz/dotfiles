@@ -1,0 +1,27 @@
+# X / WM 环境
+xorg-server xinit xf86-input-libinput xrandr xset xsetroot xrdb xinput setxkbmap xprop
+xwallpaper picom
+dunst libnotify
+clipmenu xclip
+xbanish unclutter
+xss-lock i3lock
+screenkey maim slop xob
+autorandr redshift dex xdotool
+dbus dbus-x11 elogind polkit polkit-gnome
+xdg-desktop-portal xdg-desktop-portal-gtk
+gnome-keyring
+# 输入法
+fcitx5 fcitx5-rime fcitx5-lua fcitx5-gtk fcitx5-qt fcitx5-chinese-addons fcitx5-configtool
+# 应用
+firefox qutebrowser zathura okular mpv haruna lf nsxiv abduco
+# 音频 / 蓝牙
+pipewire wireplumber pulseaudio-utils pulsemixer libspa-bluetooth
+bluez bluetui
+# 工具 / 监控
+btop sysstat newsboat brightnessctl perl-rename powertop
+# 内核 / 电源
+linux7.2 wireless-regdb tlp tlp-pd tlp-rdw
+# 按键重映射
+kanata
+# 编译 dwm（只需要这些）
+gcc make pkgconf libX11-devel libXinerama-devel libXft-devel fontconfig-devel

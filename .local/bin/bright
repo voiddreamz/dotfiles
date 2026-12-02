@@ -1,0 +1,106 @@
+#!/usr/bin/sh
+# @author nate zhou
+# @since 2025,2026
+# @depends brightnessctl
+# bright - changing monitor backlight brightness and track status
+# also see:
+#   - .local/bin/wobd for setting an indicator in a wayland environment
+#   - .local/bin/damblocks for sending signals to update status bars
+
+# This script has completions: `.config/{z,ba}sh/completions/_scripts.{z,ba}sh`
+
+#set -x
+DAMBLOCKS="${XDG_RUNTIME_DIR}/damblocks.pid"
+
+[ "$XDG_SESSION_TYPE" = "wayland" ] \
+    && MENU="${HOME}/.local/bin/wmenu-color" \
+       FIFO="${XDG_RUNTIME_DIR}/wob.fifo" \
+    || MENU="dmenu" \
+       FIFO="${XDG_RUNTIME_DIR}/xob.fifo"
+
+# save brightness to XDG_CACHE_DIR for reboot consistency
+BRIGHTNESS="${XDG_CACHE_HOME}/brightness.level"
+DAMBLOCKS="${XDG_RUNTIME_DIR}/damblocks.pid"
+
+usage() {
+    cat <<_EOF_
+USAGE
+        $(basename $0) [OPTION]
+        Without an option, $(basename $0) reloads damblocks brightness module
+        and FIFO
+OPTIONS
+        --minus     decrease brightness by 1%
+        --minus10   decrease brightness by 10%
+        --plus      increase brightness by 1%
+        --plus10    increase brightness by 10%
+        --max       set brightness to 100%
+        --min       set brightness to 0%
+        --no-fifo   reload damblocks brightness moduel without FIFO
+_EOF_
+    exit 0
+}
+
+fifo_send() {
+    [ -p "$FIFO" ] || return 0
+    pgrep -x wob > /dev/null 2>&1 || return 0
+    exec 3<> "$FIFO" || return 0
+    printf '%s\n' "$1" >&3
+    exec 3>&-
+}
+
+parseBrightness() {
+    local percent=$(grep 'Current brightness' \
+            | tr '()' ' ' | cut -d' ' -f5 | sed 's/%//')
+    [ -n "$percent" ] || return 0
+    echo "$percent" > "$BRIGHTNESS"
+    fifo_send "$percent"
+    [ -s "$DAMBLOCKS" ] && kill -38 "$(cat "$DAMBLOCKS")" \
+                       2> /dev/null
+    return 0
+}
+
+# don't direct to FIFO if brightness change is triggered by an idle manager.
+parseBrightnessIdle() {
+    grep 'Current brightness' \
+            | tr '()' ' ' | cut -d' ' -f5 | sed 's/%//' > "$BRIGHTNESS" \
+        && [ -s "$DAMBLOCKS" ] \
+        && kill -38 "$(cat "$DAMBLOCKS")" 2> /dev/null;
+    return 0
+}
+
+changeBrightness() {
+    brightnessctl set "$1" | parseBrightness
+}
+
+while [ -n "$1" ]; do
+    case "$1" in
+        --minus)
+            changeBrightness '1%-'
+            ;;
+        --minus10)
+            changeBrightness '10%-'
+            ;;
+        --plus)
+            changeBrightness '1%+'
+            ;;
+        --plus10)
+            changeBrightness '10%+'
+            ;;
+        --max)
+            changeBrightness '100%'
+            ;;
+        --min)
+            changeBrightness '0%'
+            ;;
+        --no-fifo)
+            brightnessctl | parseBrightnessIdle
+            return
+            ;;
+        *)
+            usage
+            ;;
+    esac
+    shift
+done
+
+[ -z "$1" ] && brightnessctl | parseBrightness

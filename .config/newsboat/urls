@@ -1,0 +1,37 @@
+# [science]
+https://www.quantamagazine.org/mathematics/feed/ "~Quanta Mathematics" science math
+https://www.quantamagazine.org/physics/feed/ "~Quanta Physics" science physics
+
+# [conversation] 英语学习素材：学者撰写、记者编辑，feed 含全文
+https://theconversation.com/us/technology/articles.atom "~Conversation Science+Tech" conversation english science
+https://theconversation.com/us/education/articles.atom "~Conversation Education" conversation english education
+https://theconversation.com/us/arts/articles.atom "~Conversation Arts+Culture" conversation english arts literature
+
+https://codeberg.org/unixchad.rss "unixchad" "codeberg"
+
+
+# [distros]
+
+# [blog]
+https://lukesmith.xyz/rss.xml "~Luke Smith" blog
+# [news]
+http://www.fsf.org/news/aggregator/RSS "~FSF News" news
+
+# [software]
+
+https://codeberg.org/river/river/releases.rss ~river git river wm
+https://codeberg.org/sewn/dam.rss ~dam git river
+
+https://codeberg.org/dwl/dwl/releases.rss ~dwl git dwl wm
+
+https://suckless.org/atom.xml ~suckless xorg
+https://github.com/kewuaa/kwm/releases.atom wayland
+
+https://github.com/dunst-project/dunst~dunst gui
+https://github.com/mpv-player/mpv/releases.atom ~mpv git gui
+https://github.com/artemsen/swayimg/releases.atom ~swayimg git gui
+
+ttps://github.com/linrunner/TLP/releases.atom ~tlp git cli daemon sys
+ttps://gitlab.freedesktop.org/wlroots/wlroots/-/releases.atom ~wlroots git wlroots
+
+https://github.com/Supreeeme/xwayland-satellite/releases.atom ~xwayland-satellite git xwayland xorg

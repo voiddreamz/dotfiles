@@ -1,0 +1,33 @@
+#!/usr/bin/sh
+# @author nate zhou
+# @since 2026
+# startw - start wayland session
+
+# This script has completions: `.config/{z,ba}sh/completions/_startw.{z,ba}sh`
+
+wc=${1:-river}
+
+case "$wc" in
+    dwl)
+        tail -f ${XDG_RUNTIME_DIR}/damblocks.fifo | exec ssh-agent dwl
+        ;;
+    river-classic)
+        # river-classic is built without Xwayland; xwayland-satellite (spawned
+        # from autostart) owns :0. `riverctl spawn` inherits the environment of
+        # the river process, so DISPLAY has to be exported here, not in init.
+        export DISPLAY="${DISPLAY:-:0}"
+        export WLR_BACKENDS=drm,libinput
+        # session D-Bus for fcitx5-remote/configtool, portals and im modules
+        exec dbus-run-session -- ssh-agent river-classic -c ${HOME}/.config/river-classic/init
+        ;;
+    river)
+        export DISPLAY="${DISPLAY:-:0}"
+        export WLR_BACKENDS=drm,libinput
+        export XDG_SESSION_TYPE=wayland
+        export XDG_CURRENT_DESKTOP=river
+        exec dbus-run-session -- ssh-agent river
+        ;;
+    sway)
+        exec ssh-agent sway  
+        ;;
+esac

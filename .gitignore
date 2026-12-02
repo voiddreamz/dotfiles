@@ -1,0 +1,14 @@
+# build output
+*.o
+zig-cache/
+zig-out/
+
+# backup files
+*~
+
+# runtime state written through folded config dirs
+.config/newsboat/cache.db
+.config/newsboat/history.search
+.config/newsboat/queue
+.config/mpv/watch_later/
+.config/zathura/history

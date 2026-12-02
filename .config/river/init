@@ -1,0 +1,15 @@
+#!/usr/bin/sh
+# river/init (Void Linux / runit)
+
+export XDG_CURRENT_DESKTOP=river
+
+# Import Wayland environment into D-Bus session (for xdg-desktop-portal, fcitx5, etc.)
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment DISPLAY WAYLAND_DISPLAY XDG_CURRENT_DESKTOP
+fi
+
+# Start damblocks in FIFO mode before kwm starts (just like unixchad's README)
+pkill -x damblocks 2>/dev/null
+"${HOME}/.local/bin/damblocks" --fifo &
+
+exec kwm

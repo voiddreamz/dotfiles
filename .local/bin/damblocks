@@ -1,0 +1,398 @@
+#!/usr/bin/sh
+
+# @depends  ttf-nerd-fonts-symbols wireplumber brightnessctl coreutils sed grep
+#           awk curl cronie udev
+# @suggests dash bluez-utils newsboat wob xob stow
+
+case "$1" in
+    --fifo)
+        mode="fifo"
+        ;;
+    --xsetroot)
+        mode="xsetroot"
+        ;;
+    *)
+        mode="stdin"
+        ;;
+esac
+
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp}"
+DAMBLOCKS_FIFO="${RUNTIME_DIR}/damblocks.fifo"
+
+if [ "$mode" = "fifo" ] && [ ! -p "$DAMBLOCKS_FIFO" ]; then
+    rm -f "$DAMBLOCKS_FIFO"
+    mkfifo "$DAMBLOCKS_FIFO"
+fi
+
+printf '%s' "$$" > "${RUNTIME_DIR}/damblocks.pid"
+
+# 换行符常量，用于纯 Shell 拆行（避免调用 grep/awk/sed）
+NL='
+'
+
+update_time() {
+    local icon=""
+    local now=""
+    local hour=""
+    local rest=""
+
+    now="$(date '+%I|%b-%d %a %H:%M')"
+    hour="${now%%|*}"
+    rest="${now#*|}"
+
+    case "$hour" in
+        01) icon="󱐿 " ;;
+        02) icon="󱑀 " ;;
+        03) icon="󱑁 " ;;
+        04) icon="󱑂 " ;;
+        05) icon="󱑃 " ;;
+        06) icon="󱑄 " ;;
+        07) icon="󱑅 " ;;
+        08) icon="󱑆 " ;;
+        09) icon="󱑇 " ;;
+        10) icon="󱑈 " ;;
+        11) icon="󱑉 " ;;
+        12) icon="󱑊 " ;;
+    esac
+    time="${icon} ${rest}"
+}
+
+update_bluetooth() {
+    local icon="󰂯"
+    local level=""
+    local tmp=""
+    local line=""
+
+    # pidof is ~2-3x cheaper than pgrep -x here (both scan /proc)
+    if ! pidof bluetoothd >/dev/null 2>&1; then
+        icon="󰂲 "
+    elif command -v bluetoothctl >/dev/null 2>&1; then
+        tmp="$(bluetoothctl info 2>/dev/null)"
+        case "$tmp" in
+            *"Battery Percentage:"*)
+                line="${tmp#*"Battery Percentage:"}"
+                line="${line%%"$NL"*}"
+                case "$line" in
+                    *"("*")"* )
+                        level="${line#*"("}"
+                        level="${level%%")"*}"
+                        ;;
+                esac
+                ;;
+        esac
+        if [ -n "$level" ]; then
+            icon="󰂱 "
+            level="${level}%"
+        fi
+    fi
+    bluetooth="${icon}${level}"
+}
+
+update_battery() {
+    local bat=""
+    local icon=""
+    local status=""
+    local level=""
+
+    for bat in /sys/class/power_supply/BAT*; do
+        [ -d "$bat" ] && break
+        bat=""
+    done
+    [ -z "$bat" ] && { battery=""; return; }
+
+    [ -r "$bat/status" ] && read -r status < "$bat/status"
+    [ -r "$bat/capacity" ] && read -r level < "$bat/capacity"
+
+    case "$status" in
+        "Discharging")
+            case "$level" in
+                [0-5])  icon="󰂎" ;;
+                [6-9])  icon="󰁺" ;;
+                1[0-9]) icon="󰁻" ;;
+                2[0-9]) icon="󰁼" ;;
+                3[0-9]) icon="󰁽" ;;
+                4[0-9]) icon="󰁽" ;;
+                5[0-9]) icon="󰁾" ;;
+                6[0-9]) icon="󰁿" ;;
+                7[0-9]) icon="󰂀" ;;
+                8[0-9]) icon="󰂁" ;;
+                9[0-9]) icon="󰂂" ;;
+                100)    icon="󰁹" ;;
+                *)      icon="󰁹" ;;
+            esac
+            [ -n "$level" ] && level="${level}%"
+            ;;
+        "Not charging"|"Full")
+            icon=" "
+            [ -n "$level" ] && level="${level}%"
+            ;;
+        "Charging")
+            icon=" "
+            [ -n "$level" ] && level="${level}%"
+            ;;
+        *)
+            icon=""
+            [ -n "$level" ] && level="${level}%"
+            ;;
+    esac
+    battery="${icon}${level}"
+}
+
+# For audio & brightness modules, save to CACHE_DIR for reboot consistency
+update_volume() {
+    local level=""
+    local muted=""
+    local icon=""
+    local f_level="${CACHE_DIR}/audio-@DEFAULT_AUDIO_SINK@.level"
+    local f_muted="${CACHE_DIR}/audio-@DEFAULT_AUDIO_SINK@.muted"
+
+    [ -r "$f_level" ] && read -r level < "$f_level"
+    [ -r "$f_muted" ] && read -r muted < "$f_muted"
+    [ -z "$muted" ] && icon=" " || icon=" "
+    [ -n "$level" ] && level="${level}%"
+    volume="${icon}${level}"
+}
+
+update_microphone() {
+    local level=""
+    local muted=""
+    local icon=""
+    local f_level="${CACHE_DIR}/audio-@DEFAULT_AUDIO_SOURCE@.level"
+    local f_muted="${CACHE_DIR}/audio-@DEFAULT_AUDIO_SOURCE@.muted"
+
+    [ -r "$f_level" ] && read -r level < "$f_level"
+    [ -r "$f_muted" ] && read -r muted < "$f_muted"
+    [ -z "$muted" ] && icon="" || icon=""
+    [ -n "$level" ] && level="${level}%"
+    microphone="${icon}${level}"
+}
+
+update_brightness() {
+    local icon=""
+    local level=""
+    local f_bright="${CACHE_DIR}/brightness.level"
+
+    [ -r "$f_bright" ] && read -r level < "$f_bright"
+    case "$level" in
+        [0-9])  icon="󱩎 " ;;
+        1[0-9]) icon="󱩏 " ;;
+        2[0-9]) icon="󱩐 " ;;
+        3[0-9]) icon="󱩐 " ;;
+        4[0-9]) icon="󱩑 " ;;
+        5[0-9]) icon="󱩒 " ;;
+        6[0-9]) icon="󱩓 " ;;
+        7[0-9]) icon="󱩔 " ;;
+        8[0-9]) icon="󱩕 " ;;
+        9[0-9]) icon="󱩖 " ;;
+        100)    icon="󰛨 " ;;
+    esac
+    [ -n "$level" ] && level="${level}%"
+    brightness="${icon}${level}"
+}
+
+update_wifi() {
+    local f=""
+    local status=""
+    local level=""
+    local icon=""
+    local iface=""
+    local link=""
+
+    for f in /sys/class/net/w*/operstate; do
+        [ -r "$f" ] || continue
+        read -r status < "$f"
+        [ "$status" = "up" ] && break
+    done
+
+    if [ "$status" = "up" ]; then
+        icon="󰖩 "
+        if [ -r /proc/net/wireless ]; then
+            while read -r iface _ link _; do
+                case "$iface" in
+                    w*)
+                        link="${link%.*}"
+                        case "$link" in
+                            ''|*[!0-9]*) ;;
+                            *) level="$(( (link * 100) / 70 ))%" ;;
+                        esac
+                        break
+                        ;;
+                esac
+            done < /proc/net/wireless
+        fi
+    else
+        icon="󰖪 "
+    fi
+    wifi="${icon}${level}"
+}
+
+update_temperature() {
+    local icon=""
+    local raw=""
+    local value=""
+    local thermal="/sys/class/thermal/thermal_zone0/temp"
+
+    [ -r "$thermal" ] && read -r raw < "$thermal"
+    case "$raw" in
+        ''|*[!0-9]*)
+            temperature="󱔱"
+            return
+            ;;
+    esac
+
+    value=$((raw / 1000))
+    case "$value" in
+        [0-9]|[1-3][0-9])        icon="" ;;
+        4[0-9])                  icon="" ;;
+        [5-6][0-9])              icon="" ;;
+        [7-9][0-9]|1[0-9][0-9])  icon="" ;;
+        *)                       icon="" ;;
+    esac
+    temperature="${icon}${value}℃"
+}
+
+prev_cpu_total=0
+prev_cpu_idle=0
+
+update_cpu() {
+    local _ u n s idle iow irq sirq st total diff_total diff_idle
+    local usage=0
+    local icon=" "
+
+    [ -r /proc/stat ] && read -r _ u n s idle iow irq sirq st _ < /proc/stat || {
+        cpu=""
+        return
+    }
+
+    total=$((u + n + s + idle + iow + irq + sirq + st))
+    diff_total=$((total - prev_cpu_total))
+    diff_idle=$((idle - prev_cpu_idle))
+    prev_cpu_total=$total
+    prev_cpu_idle=$idle
+
+    [ "$diff_total" -gt 0 ] && usage=$(( (100 * (diff_total - diff_idle) + diff_total / 2) / diff_total ))
+    cpu="${icon}${usage}%"
+}
+
+update_memory() {
+    local total=0
+    local avail=0
+    local key=""
+    local val=""
+    local usage=""
+    local icon=" "
+
+    if [ -r /proc/meminfo ]; then
+        while read -r key val _; do
+            case "$key" in
+                MemTotal:)     total=$val ;;
+                MemAvailable:) avail=$val ;;
+            esac
+            [ "$total" -gt 0 ] && [ "$avail" -gt 0 ] && break
+        done < /proc/meminfo
+    fi
+
+    if [ "$total" -gt 0 ]; then
+        usage="$(( ((total - avail) * 100 + total / 2) / total ))%"
+    fi
+    memory="${icon}${usage}"
+}
+
+update_ttylogin() {
+    local count="$(w -h | wc -l)"
+    local icon=""
+    [ "$count" -gt 1 ] && icon=""
+    ttylogin="${icon}${count}"
+}
+
+# RSS feeds updated by `${HOME}/.local/bin/newsboat-update-cron`
+update_newsboat() {
+    local NEWS_CACHE="${CACHE_DIR}/newsboat.num"
+    [ -f "$NEWS_CACHE" ] || { newsboat="󰍡 0"; return; }
+    local update_time=$(stat -L -c "%Y" "$NEWS_CACHE")
+    local current_time=$(date +%s)
+    local UPDATE_FREQUENCY=16200 # 4.5H
+    local count=""
+    [ -r "$NEWS_CACHE" ] && read -r count < "$NEWS_CACHE"
+    local icon="󰍡 "
+    [ "${count:-0}" -gt 0 ] && icon="󱥁 "
+    [ $((current_time - update_time)) -gt "$UPDATE_FREQUENCY" ] && icon="󱙍 "
+    newsboat="${icon}${count}"
+}
+
+display() {
+    local space=" "
+    local delimiter_home="["
+    local delimiter_end="]"
+    local separator="]["
+    line="${delimiter_home}${memory}${space}${cpu}${space}${temperature}${separator}${wifi}${separator}${brightness}${space}${microphone}${space}${volume}${separator}${battery}${space}${bluetooth}${separator}${time}${delimiter_end}"
+
+    case "$mode" in
+        fifo)
+            printf "%s" "$line" > "$DAMBLOCKS_FIFO"
+            ;;
+        xsetroot)
+            xsetroot -name "$line" >/dev/null 2>&1
+            ;;
+        stdin)
+            printf "%s" "$line"
+            ;;
+    esac
+}
+
+trap "update_bluetooth;display"  "RTMIN"     # -34
+trap "update_battery;display"    "RTMIN+1"   # -35
+# bluetooth audio device volume: /etc/udev/rules.d/99-damblocks-bluetooth.rules
+# usb sound device volume:       /etc/udev/rules.d/99-damblocks-usb-audio.rules
+trap "update_volume;display"     "RTMIN+2"   # -36 .local/bin/audio
+trap "update_microphone;display" "RTMIN+3"   # -37 .local/bin/audio
+trap "update_brightness;display" "RTMIN+4"   # -38 .local/bin/bright
+#trap "update_newsboat;display"  "RTMIN+8"   # -42 .local/bin/news*
+trap "update_battery;display"    "RTMIN+12"  # -46 99-damblocks-battery.rules
+
+sleep_pid=""
+cleanup() {
+    [ -n "$sleep_pid" ] && kill "$sleep_pid" 2>/dev/null
+    exit 0
+}
+trap "cleanup" INT TERM
+
+#initialize for some temp file
+update_volume
+update_microphone
+update_brightness
+update_time
+update_battery
+update_bluetooth
+update_wifi
+update_temperature
+update_cpu
+update_memory
+display
+
+STEP=5
+sec=0
+
+while true; do
+    # 后台 sleep + wait：收到 RTMIN 信号时立即中断 wait 执行 trap，
+    # 然后继续等待同一个 sleep 结束，不重复创建新的 sleep 进程。
+    sleep "$STEP" &
+    sleep_pid=$!
+    while ! wait "$sleep_pid" 2>/dev/null; do
+        kill -0 "$sleep_pid" 2>/dev/null || break
+    done
+    sleep_pid=""
+
+    sec=$((sec + STEP))
+
+    # 定时刷新规则：间隔须为 STEP(5) 的整数倍
+    [ $((sec % 5))  -eq 0 ] && update_cpu
+    [ $((sec % 10)) -eq 0 ] && update_memory
+    [ $((sec % 10)) -eq 0 ] && update_temperature
+    [ $((sec % 10)) -eq 0 ] && update_wifi
+    [ $((sec % 15)) -eq 0 ] && update_time
+    [ $((sec % 30)) -eq 0 ] && update_battery
+    [ $((sec % 60)) -eq 0 ] && update_bluetooth
+    display
+done

@@ -1,0 +1,132 @@
+#!/usr/bin/sh
+# @author nate zhou
+# @since 2025,2026
+# @depends wireplumber
+# audio - change volume of pipewire sinks/sources and track status
+# also see:
+#   - .local/bin/wobd for setting an indicator in a wayland environment
+#   - .local/bin/damblocks for sending signals to update status bars
+
+# This script has completions: `.config/{z,ba}sh/completions/_scripts.{z,ba}sh`
+
+# status is saved to XDG_CACHE_DIR for reboot consistency
+DAMBLOCKS="${XDG_RUNTIME_DIR}/damblocks.pid"
+
+[ "$XDG_SESSION_TYPE" = "wayland" ] \
+    && MENU="${HOME}/.local/bin/wmenu-color" \
+       FIFO="${XDG_RUNTIME_DIR}/wob.fifo" \
+    || MENU="dmenu" \
+       FIFO="${XDG_RUNTIME_DIR}/xob.fifo"
+
+[ "$1" = "sink" ] && target="@DEFAULT_AUDIO_SINK@"
+[ "$1" = "source" ] && target="@DEFAULT_AUDIO_SOURCE@"
+
+usage() {
+    cat <<_EOF_
+USAGE
+        $(basename $0) TARGET OPTION
+TARGETS
+        sink        pipewire's DEFAULT_AUDIO_SINK
+        source      pipewire's DEFAULT_AUDIO_SOURCE
+        all         apply OPTION on both sink and source
+OPTIONS
+        --minus     decrease TARGET's volume by 1%
+        --minus10   decrease TARGET's volume by 10%
+        --plus      increase TARGET's volume by 1%
+        --plus10    increase TARGET's volume by 10%
+        --mute      toggle TARGET's mute
+        --reload    reload damblocks' audio module for TARGET
+_EOF_
+    exit 0
+}
+
+blocks_reload() {
+    parseVolume
+    [ -s "$DAMBLOCKS" ] || return 0
+    local pid=$(cat "$DAMBLOCKS" 2> /dev/null)
+    [ -n "$pid" ] && kill -0 "$pid" 2> /dev/null || return 0
+    [ "$1" = "sink"  ] && kill -36 "$pid";
+    [ "$1" = "source" ] && kill -37 "$pid";
+    # ../../etc/udev/rules.d/99-damblocks-bluetooth.rules
+    [ "$1" = "all" ] \
+        && kill -36 "$pid" \
+        && kill -37 "$pid";
+    return 0
+}
+
+get_volume() {
+    local status=$(wpctl get-volume "$target" 2> /dev/null)
+    if [ -z "$status" ]; then
+        echo "$(basename "$0"): wpctl could not read $target" >&2
+        return 1
+    fi
+    blocks_reload "$1"
+    return 0
+}
+
+set_volume() {
+    wpctl set-volume "$target" "$2" 2> /dev/null
+    get_volume "$1"
+}
+
+toggle_mute() {
+    wpctl set-mute "$target" toggle 2> /dev/null
+    local status=$(wpctl get-volume "$target" 2> /dev/null)
+    blocks_reload "$1"
+}
+
+# A fifo with no reader blocks `> "$FIFO"` forever (wob not running, etc.),
+# so only send when a reader is attached; `3<>` opens read-write, never blocking.
+fifo_send() {
+    [ -p "$FIFO" ] || return 0
+    pgrep -x wob > /dev/null 2>&1 || return 0
+    exec 3<> "$FIFO" || return 0
+    printf '%s\n' "$1" >&3
+    exec 3>&-
+}
+
+parseVolume() {
+    local muted="${XDG_CACHE_HOME}/audio-${target}.muted"
+    local level="${XDG_CACHE_HOME}/audio-${target}.level"
+    local percent=$(printf '%s\n' "$status" | sed 's/[^0-9]//g; s/^0//')
+
+    if printf '%s\n' "$status" | grep -qi 'MUTED'; then
+        echo "muted" > "$muted"
+        echo "$percent" > "$level"
+        fifo_send 0
+    else # When toggling on mute, display 0% progress in wob
+        rm -f "$muted"
+        echo "$percent" > "$level"
+        fifo_send "$percent"
+    fi
+}
+
+if [ "$1" = "all" ] && [ -n "$2" ]; then
+    "$0" sink "$2"
+    "$0" source "$2"
+    exit 0
+fi
+
+case "$2" in
+    --minus)
+        set_volume "$1" "1%-"
+        ;;
+    --minus10)
+        set_volume "$1" "10%-"
+        ;;
+    --plus)
+        set_volume "$1" "1%+"
+        ;;
+    --plus10)
+        set_volume "$1" "10%+"
+        ;;
+    --mute)
+        toggle_mute "$1"
+        ;;
+    --reload)
+        set_volume "$1" "0%-"
+        ;;
+    *)
+        usage
+        ;;
+esac

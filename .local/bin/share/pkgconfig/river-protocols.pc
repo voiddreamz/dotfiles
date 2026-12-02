@@ -1,0 +1,8 @@
+prefix=/home/voiddreamz/.local/bin
+datadir=${prefix}/share
+pkgdatadir=${datadir}/river-protocols
+
+Name: river-protocols
+URL: https://codeberg.org/river/river
+Description: protocol files for the river wayland compositor
+Version: 0.3.16-dev.33+04ceb05

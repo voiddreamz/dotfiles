@@ -1,0 +1,9 @@
+#!/bin/sh
+# fcitx5 wrapper: use the locally built librime 1.17.0 with
+# lua + octagram plugins merged (~/.local/lib64), falling back to the
+# system librime if it is missing.
+if [ -e "${HOME}/.local/lib64/librime.so.1" ]; then
+    LD_LIBRARY_PATH="${HOME}/.local/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
+    export LD_LIBRARY_PATH
+fi
+exec /usr/bin/fcitx5 "$@"
